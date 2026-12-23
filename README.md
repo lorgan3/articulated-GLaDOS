@@ -30,7 +30,7 @@ The voice runs on a computer on the same network, which streams the sound to her
 | 1 | 5 V power supply | |
 | 1 | 5 mm LED and its resistor | One colour. About 120 Ω for red or yellow, 33 Ω for blue or white. |
 | 1 | 1000 µF 10 V capacitor | |
-| 1 | Ø2 mm brass rod | Cut to 29.2 mm. I use brass. A piece of 1.75 mm filament or a round toothpick might work too, but I haven't tested those. |
+| 1 | Ø2 mm brass rod | Cut to 29.2 mm. A piece of 1.75 mm filament or a round toothpick might work too, but I haven't tested those. |
 | 24 | M2 x 6 screw | All M2 screws are self-tapping, countersunk. |
 | 2 | M2 x 8 screw | |
 | 18 | M2 x 10 screw | One is optional. |
