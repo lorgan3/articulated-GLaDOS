@@ -51,3 +51,8 @@ The link to the printable parts will follow.
 3. Set up her voice with the [command line tool](cli).
 
 If something on the poster is unclear, there are two interactive 3D guides. The [assembly guide](guides/v1/assembly.html) goes through the build step by step, and the [cable routes](guides/v1/cable_routes.html) show where each wire runs. GitHub shows them as source code, so download them and open them in a browser. They need an internet connection.
+
+### Future improvements
+
+- The clips that should hold the armour in place don't work. The rails do, but the armour needs glue to stay on them.
+- The lift servo in the sphere doesn't seem worth it. It's the most complicated part to assemble, it makes her sag slightly, and its movement isn't that noticeable.
