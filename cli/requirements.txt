@@ -1,0 +1,6 @@
+# the host (cli): her voice and the stream to the board. Python 3.12, for onnxruntime.
+numpy
+scipy
+onnxruntime
+loguru
+mcp

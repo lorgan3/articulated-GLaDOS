@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 770" width="1080" height="770" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <rect width="1080" height="770" fill="#ffffff"/>
+  <style>
+    .v{stroke:#d22;stroke-width:3;fill:none}.g{stroke:#222;stroke-width:3;fill:none}.s{stroke:#e88a00;stroke-width:2.5;fill:none}.a{stroke:#7a3db8;stroke-width:2.5;fill:none}
+    .box{fill:#f6f5f1;stroke:#555;stroke-width:1.5}.pin{fill:#fff;stroke:#555}.dot{fill:#222}.dv{fill:#d22}
+    .t{fill:#222}.m{fill:#666;font-size:11px}.h{font-weight:bold;font-size:14px}
+  </style>
+
+  <!-- rails -->
+  <path class="v" d="M250 50 H950"/><text class="t h" x="760" y="40" fill="#d22">5 V</text>
+  <path class="g" d="M270 700 H950"/><text class="t h" x="760" y="725">GND (common)</text>
+
+  <!-- USB-C power board -->
+  <rect class="box" x="20" y="250" width="180" height="100" rx="6"/>
+  <text class="t h" x="34" y="276">USB-C 5 V board</text>
+  <text class="m" x="34" y="294">5 V, 4 A or more</text>
+  <text class="m" x="34" y="309">(SG90 stall ~0.65 A each,</text>
+  <text class="m" x="34" y="323">the amp up to 0.8 A)</text>
+  <text class="t" x="168" y="279">+</text><text class="t" x="168" y="329">−</text>
+  <path class="v" d="M200 275 H250 V50"/><circle class="dv" cx="250" cy="50" r="4"/>
+  <path class="g" d="M200 325 H270 V700"/><circle class="dot" cx="270" cy="700" r="4"/>
+
+  <!-- ESP32-C3 SuperMini, USB up, top view -->
+  <rect class="box" x="400" y="150" width="80" height="26" rx="3"/><text class="m" x="413" y="168">USB-C</text>
+  <rect class="box" x="360" y="172" width="160" height="268" rx="8"/>
+  <text class="t h" x="380" y="420">ESP32-C3</text><text class="m" x="380" y="434">SuperMini, top view</text>
+  <g class="t" font-size="12">
+    <rect class="pin" x="354" y="194" width="12" height="12"/><text x="372" y="205">5V</text>
+    <rect class="pin" x="354" y="224" width="12" height="12"/><text x="372" y="235">GND</text>
+    <rect class="pin" x="354" y="254" width="12" height="12"/><text x="372" y="265">3V3</text>
+    <rect class="pin" x="354" y="284" width="12" height="12"/><text x="372" y="295">4</text>
+    <rect class="pin" x="354" y="314" width="12" height="12"/><text x="372" y="325">3</text>
+    <rect class="pin" x="354" y="344" width="12" height="12"/><text x="372" y="355">2</text>
+    <rect class="pin" x="354" y="374" width="12" height="12"/><text x="372" y="385">1</text>
+    <rect class="pin" x="354" y="404" width="12" height="12"/><text x="372" y="415">0</text>
+    <rect class="pin" x="514" y="194" width="12" height="12"/><text x="498" y="205" text-anchor="end">5</text>
+    <rect class="pin" x="514" y="224" width="12" height="12"/><text x="498" y="235" text-anchor="end">6</text>
+    <rect class="pin" x="514" y="254" width="12" height="12"/><text x="498" y="265" text-anchor="end">7</text>
+    <rect class="pin" x="514" y="284" width="12" height="12"/><text x="498" y="295" text-anchor="end">8</text>
+    <rect class="pin" x="514" y="314" width="12" height="12"/><text x="498" y="325" text-anchor="end">9</text>
+    <rect class="pin" x="514" y="344" width="12" height="12"/><text x="498" y="355" text-anchor="end">10</text>
+    <rect class="pin" x="514" y="374" width="12" height="12"/><text x="498" y="385" text-anchor="end">20</text>
+    <rect class="pin" x="514" y="404" width="12" height="12"/><text x="498" y="415" text-anchor="end">21</text>
+  </g>
+  <path class="v" d="M354 200 H320 V50"/><circle class="dv" cx="320" cy="50" r="4"/>
+  <path class="g" d="M354 230 H300 V700"/><circle class="dot" cx="300" cy="700" r="4"/>
+
+  <!-- eye LED on GPIO 4 -->
+  <path class="s" d="M354 290 H330 V645 H390"/>
+  <rect x="390" y="637" width="50" height="16" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text class="m" x="388" y="631">R (see notes)</text>
+  <path class="s" d="M440 645 H480"/>
+  <path d="M480 633 V657 L502 645 Z" fill="#fff" stroke="#222" stroke-width="2"/><path d="M502 633 V657" stroke="#222" stroke-width="2"/>
+  <text class="m" x="474" y="627">eye LED</text>
+  <text class="m" x="460" y="675">anode</text><text class="m" x="508" y="675">cathode</text>
+  <path class="g" d="M502 645 H540 V700"/><circle class="dot" cx="540" cy="700" r="4"/>
+
+  <!-- I2S to the MAX98357A on GPIO 0 / 1 / 3 -->
+  <path class="s" d="M354 410 H346 V486 H394"/>
+  <path class="s" d="M354 380 H342 V502 H394"/>
+  <path class="s" d="M354 320 H338 V518 H394"/>
+  <rect class="box" x="400" y="470" width="200" height="140" rx="6"/>
+  <g class="t" font-size="12">
+    <rect class="pin" x="394" y="480" width="12" height="12"/><text x="412" y="491">LRC</text>
+    <rect class="pin" x="394" y="496" width="12" height="12"/><text x="412" y="507">BCLK</text>
+    <rect class="pin" x="394" y="512" width="12" height="12"/><text x="412" y="523">DIN</text>
+    <rect class="pin" x="394" y="528" width="12" height="12"/><text x="412" y="539">GAIN</text><text class="m" x="456" y="539">open: 9 dB</text>
+    <rect class="pin" x="394" y="544" width="12" height="12"/><text x="412" y="555">SD</text><text class="m" x="456" y="555">open: on, (L+R)/2</text>
+    <rect class="pin" x="594" y="480" width="12" height="12"/><text x="588" y="491" text-anchor="end">Vin</text>
+    <rect class="pin" x="594" y="512" width="12" height="12"/><text x="588" y="523" text-anchor="end">+</text>
+    <rect class="pin" x="594" y="528" width="12" height="12"/><text x="588" y="539" text-anchor="end">−</text>
+    <rect class="pin" x="594" y="560" width="12" height="12"/><text x="588" y="571" text-anchor="end">GND</text>
+  </g>
+  <text class="t h" x="412" y="586">MAX98357A</text><text class="m" x="412" y="601">I2S amp, on the deck</text>
+  <path class="v" d="M606 486 H890"/><circle class="dv" cx="890" cy="486" r="4"/>
+  <path class="g" d="M606 566 H640 V700"/><circle class="dot" cx="640" cy="700" r="4"/>
+  <!-- speaker -->
+  <path class="a" d="M606 518 H680 M606 534 H680"/>
+  <rect x="680" y="505" width="20" height="42" fill="#fff" stroke="#222" stroke-width="2"/>
+  <path d="M700 505 L726 488 V564 L700 547 Z" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text class="t h" x="740" y="520">Speaker</text><text class="m" x="740" y="536">4 Ω, 3 W, 28 x 31 x 15</text>
+  <text class="m" x="740" y="550">on the amp's screw terminal</text>
+
+  <!-- servo signals -->
+  <path class="s" d="M526 200 H560 V100 H700"/>
+  <path class="s" d="M526 230 H580 V200 H700"/>
+  <path class="s" d="M526 260 H600 V300 H700"/>
+  <path class="s" d="M526 350 H620 V400 H700"/>
+
+  <!-- servos -->
+  <g>
+    <rect class="box" x="700" y="80" width="160" height="80" rx="6"/>
+    <text class="t h" x="716" y="106">Lift (pitch)</text><text class="m" x="716" y="124">SG90 in the sphere</text><text class="m" x="716" y="140">via the bundle</text>
+    <rect class="box" x="700" y="180" width="160" height="80" rx="6"/>
+    <text class="t h" x="716" y="206">Bend (strut)</text><text class="m" x="716" y="224">SG90 in the strut</text><text class="m" x="716" y="240">via the bundle</text>
+    <rect class="box" x="700" y="280" width="160" height="80" rx="6"/>
+    <text class="t h" x="716" y="306">Roll (head roll)</text><text class="m" x="716" y="324">SG90 in the shoulder</text><text class="m" x="716" y="340">via the bundle</text>
+    <rect class="box" x="700" y="380" width="160" height="80" rx="6"/>
+    <text class="t h" x="716" y="406">Yaw</text><text class="m" x="716" y="424">SG90 in the dome</text><text class="m" x="716" y="440">by a lead to the C3</text>
+  </g>
+  <g class="m">
+    <text x="640" y="94">GPIO 5</text><text x="640" y="194">GPIO 6</text><text x="640" y="294">GPIO 7</text><text x="640" y="394">GPIO 10</text>
+  </g>
+  <!-- servo power: + to the 5 V bus, - hops over it to the GND bus -->
+  <path class="v" d="M890 50 V486"/><circle class="dv" cx="890" cy="50" r="4"/>
+  <path class="g" d="M910 140 V700"/><circle class="dot" cx="910" cy="700" r="4"/>
+  <g>
+    <path class="v" d="M860 120 H890"/><circle class="dv" cx="890" cy="120" r="4"/>
+    <path class="g" d="M860 140 H884 a6 6 0 0 1 12 0 H910"/><circle class="dot" cx="910" cy="140" r="4"/>
+    <path class="v" d="M860 220 H890"/><circle class="dv" cx="890" cy="220" r="4"/>
+    <path class="g" d="M860 240 H884 a6 6 0 0 1 12 0 H910"/><circle class="dot" cx="910" cy="240" r="4"/>
+    <path class="v" d="M860 320 H890"/><circle class="dv" cx="890" cy="320" r="4"/>
+    <path class="g" d="M860 340 H884 a6 6 0 0 1 12 0 H910"/><circle class="dot" cx="910" cy="340" r="4"/>
+    <path class="v" d="M860 420 H890"/><circle class="dv" cx="890" cy="420" r="4"/>
+    <path class="g" d="M860 440 H884 a6 6 0 0 1 12 0 H910"/><circle class="dot" cx="910" cy="440" r="4"/>
+  </g>
+  <g class="m"><text x="864" y="114">+</text><text x="864" y="155">−</text></g>
+
+  <!-- bulk capacitor across the servo supply -->
+  <path class="v" d="M950 50 V280"/><path class="g" d="M950 296 V700"/>
+  <path d="M934 280 H966 M934 296 H966" stroke="#222" stroke-width="3"/>
+  <text class="m" x="974" y="286">1000 µF 10 V</text><text class="m" x="974" y="300">at the 5 V splice</text>
+
+  <!-- legend -->
+  <g transform="translate(20,40)">
+    <text class="t h" x="0" y="0">Legend</text>
+    <path class="v" d="M0 18 H30"/><text class="t" x="38" y="22">5 V (servo red wire)</text>
+    <path class="g" d="M0 38 H30"/><text class="t" x="38" y="42">GND (servo brown wire)</text>
+    <path class="s" d="M0 58 H30"/><text class="t" x="38" y="62">3.3 V signal (servo orange, I2S)</text>
+    <path class="a" d="M0 78 H30"/><text class="t" x="38" y="82">speaker wires (amp output)</text>
+    <circle class="dot" cx="15" cy="98" r="4"/><text class="t" x="38" y="102">joined; a hop is a crossing</text>
+  </g>
+  <text class="m" x="20" y="755">Servo and amp current never pass through the C3: the 5 V board feeds them directly. One common ground for all.</text>
+</svg>

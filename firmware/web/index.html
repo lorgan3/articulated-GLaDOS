@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GLaDOS</title>
+<!-- Source of the firmware's web UI. firmware/embed_web.py inlines glados_wire.js, drops the lines marked dev, gzips
+     the result into include/web_ui_gz.h at every build. Open this file straight in a browser to try it against
+     mock.js (no board needed). -->
+<style>
+:root{--bg:#ffffff;--panel:#f5f8fa;--fg:#14212b;--mut:#61717d;--line:#dbe3e8;--acc:#22b4e9;--acc-ink:#062a3a;--acc-soft:#e3f5fc;
+ --bad:#c0392b;--ok:#2e8b57;--wire-fixed:#9aa9b3}
+*{box-sizing:border-box}html,body{background:#fff}body{margin:0;font:15px/1.4 system-ui,sans-serif;color:var(--fg)}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;letter-spacing:.04em}.eye{width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+#net{margin-left:auto;color:var(--mut);font-size:13px;text-align:right}
+nav{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--mut);padding:8px 12px;border-bottom:2px solid transparent;margin-bottom:-1px;font:inherit;cursor:pointer}
+nav button.on{color:var(--fg);border-color:var(--acc)}
+main{max-width:980px;margin:0 auto;padding:16px}section{display:none}section.on{display:block}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px;text-transform:capitalize}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}.row label{min-width:76px;color:var(--mut);text-transform:capitalize}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--acc)}.val{min-width:72px;text-align:right;font-variant-numeric:tabular-nums}
+button.b{font:inherit;padding:7px 12px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--fg);cursor:pointer}
+button.b:hover{border-color:var(--acc)}button.p{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}button.d{color:var(--bad)}
+input[type=number],input[type=text],input[type=password]{font:inherit;padding:6px 8px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--fg);width:90px}
+input[type=text],input[type=password]{width:100%;max-width:320px}
+.mut{color:var(--mut);font-size:13px}.tag{font-size:12px;padding:1px 7px;border-radius:9px;background:var(--line);color:var(--mut);text-transform:none}
+.tag.on{background:var(--ok);color:#fff}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 14px}.grid .io{display:flex;gap:6px}
+.grid div{display:flex;flex-direction:column;gap:3px}.grid span{color:var(--mut);font-size:12px}
+.big{font-size:26px;font-variant-numeric:tabular-nums}.warn{color:var(--bad);font-size:13px}
+ul.nets{list-style:none;padding:0;margin:8px 0}ul.nets li{padding:7px 8px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between}
+ul.nets li:hover{background:var(--panel)}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--fg);color:#fff;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+.posegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:700px){.posegrid{grid-template-columns:1fr}}
+.view{background:var(--panel);border:1px solid var(--line);border-radius:10px;position:relative;touch-action:none}
+.view canvas{display:block;width:100%;height:100%}
+#fig{aspect-ratio:4/5;max-height:560px;cursor:grab}#fig:active{cursor:grabbing}
+.view .hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--mut);pointer-events:none}
+.jgrid{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:560px){.jgrid{grid-template-columns:1fr}}
+.jview{aspect-ratio:1/1;max-width:260px}
+[hidden]{display:none!important}
+.use{margin-left:auto;font-size:13px;font-weight:400;color:var(--mut);text-transform:none;display:flex;align-items:center;gap:6px;cursor:pointer}
+h3{font-size:14px;margin:16px 0 4px}p{margin:6px 0}a{color:#0b7ba5}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:10px;margin:8px 0;overflow-x:auto;font-size:13px}
+</style></head><body>
+<header><div class="eye" id="eyedot"></div><h1>GLaDOS</h1><div id="net">…</div></header>
+<nav><button data-t="pose" class="on">Pose</button><button data-t="servos">Servos &amp; assembly</button><button data-t="settings">Settings</button></nav>
+<main>
+<section id="pose" class="on">
+ <div class="posegrid">
+  <div class="view" id="fig"><canvas></canvas><span class="hint">Drag to turn, double-click to reset</span></div>
+  <div>
+   <div class="card">
+    <div class="row"><label>Speed</label><input type="range" id="speed" min="5" max="100"><span class="val" id="speedv"></span></div>
+    <div id="sliders"></div>
+    <div class="row"><label>Brightness</label><input type="range" id="eye" min="0" max="100"><span class="val" id="eyev"></span></div>
+    <div class="row"><button class="b p" onclick="post('home')">Home</button><button class="b d" onclick="post('release',{j:'all'})">Release all servos</button></div>
+   </div>
+   <div class="card"><h2>Voice <span class="tag" id="vstate"></span></h2>
+    <div class="row"><label>Volume</label><input type="range" id="vol" min="0" max="100"><span class="val" id="volv"></span></div>
+    <div class="row"><button class="b" onclick="post('talk/view')">Save this pose as the view pose</button><button class="b" onclick="post('talk/wake')">Wake</button><button class="b" onclick="post('talk/sleep')">Sleep</button></div>
+    <div class="row"><button class="b" onclick="post('talk/test')">Test the speaker</button><button class="b d" onclick="post('talk/stop')">Stop speaking</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+<section id="servos">
+ <div class="card"><h2>Assembly</h2>
+  <p class="mut">Each servo's assembly angle holds its joint at the start pose (lift 17, bend 170, roll 90, yaw 90), where the guide fits the horn, pinion or gear. It jumps there at once and ignores the limits below. All angles are the servo's own, 0 to 180&deg;.</p>
+  <div class="row"><button class="b p" onclick="post('assembly',{j:'all'})">All servos to assembly angle</button><button class="b d" onclick="post('release',{j:'all'})">Release all</button></div>
+ </div>
+ <div id="cal"></div>
+ <div class="card"><div class="row"><button class="b d" onclick="if(confirm('Reset every servo to the design limits and home position?')){S.joints.forEach(j=>clean(j.name));post('config/reset',{j:'all'})}">Reset all servos to defaults</button></div></div>
+</section>
+<section id="settings">
+ <div class="card"><h2>Wi-Fi</h2><div id="wstat" class="mut"></div>
+  <div class="row" id="aprow"></div></div>
+ <div class="card"><h2>Join a network</h2>
+  <div class="row"><button class="b" id="scanb" onclick="scan()">Scan</button><span class="mut" id="scanmsg"></span></div>
+  <ul class="nets" id="nets"></ul>
+  <div class="row"><input type="text" id="ssid" placeholder="Network name" autocomplete="off"></div>
+  <div class="row"><input type="password" id="pass" placeholder="Password"></div>
+  <div class="row"><button class="b p" onclick="saveWifi()">Save and restart</button><button class="b d" onclick="if(confirm('Forget the saved network? GLaDOS restarts as an access point.'))post('wifi/forget')">Forget network</button></div>
+  <p class="mut">After the restart GLaDOS joins this network and is at <b>http://glados.local/</b> (or its IP from the router). If it can't join within 15 s it opens its own access point again.</p>
+ </div>
+ <div class="card"><h2>Control from a computer</h2>
+  <p>A command line tool and an MCP server make her speak and move from a computer on the same network. Both are in <a href="https://github.com/lorgan3/articulated-GLaDOS" target="_blank" rel="noopener">github.com/lorgan3/articulated-GLaDOS</a>, under <code>cli</code>.</p>
+  <h3>Set up once</h3>
+  <p class="mut">Needs <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a>. Downloads her voice (127 MB).</p>
+  <pre>git clone https://github.com/lorgan3/articulated-GLaDOS
+cd articulated-GLaDOS
+sh cli/setup.sh</pre>
+  <h3>Command line</h3>
+  <pre>cli/glados "Oh. It's you."
+cli/glados --wake
+cli/glados --sleep
+cli/glados --stop
+cli/glados --volume 60
+cli/glados --motion off
+cli/glados --status</pre>
+  <p class="mut">She moves while she speaks unless you turn that off with <code>--motion off</code> or the MCP server's motion tool. It stays off until <code>--motion on</code> or a restart.</p>
+  <h3>MCP server</h3>
+  <p class="mut">Lets an AI assistant talk as GLaDOS, with the tools say, move, stop, wake, sleep, status, volume and motion. To add it to Claude Code, from the same folder:</p>
+  <pre>claude mcp add glados -- "$PWD/cli/.venv/bin/python" "$PWD/cli/glados_mcp.py"</pre>
+  <p class="mut">Another MCP client: a stdio server with that Python as the command and that script as its argument.</p>
+  <h3>If glados.local is not found</h3>
+  <p class="mut">Use her IP address instead: <code>--host <span class="addr"></span></code> on the command line, or for the MCP server:</p>
+  <pre>claude mcp add glados -e GLADOS_HOST=<span class="addr"></span> -- "$PWD/cli/.venv/bin/python" "$PWD/cli/glados_mcp.py"</pre>
+ </div>
+</section>
+</main><div id="toast"></div>
+<script src="mock.js"></script><!--dev-->
+<script src="glados_wire.js"></script>
+<script>
+const $=s=>document.querySelector(s);let S=null,busy={};
+// ------------------------------------------------------------------ wireframe
+// GLADOS_WIRE (generated from the CAD model): contour loops per body at the reference pose (all joints 0) and the joint
+// chain, posed here as the CAD model poses it.
+const W=window.GLADOS_WIRE,BODY={};
+for(const [n,b] of Object.entries(W.bodies)){const s=atob(b),a=new Int16Array(s.length>>1);
+ for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(2*i)|s.charCodeAt(2*i+1)<<8;
+ const loops=[];for(let i=0;i<a.length;){const k=a[i++],l=new Float32Array(k*3);for(let m=0;m<k*3;m++)l[m]=a[i++]*W.q;loops.push(l)}BODY[n]=loops}
+const V={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+ cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm:a=>{const l=Math.hypot(...a);return a.map(v=>v/l)}};
+const I=[1,0,0,0, 0,1,0,0, 0,0,1,0];   // 3x4 row-major
+function mul(A,B){const C=new Array(12);for(let r=0;r<3;r++){for(let c=0;c<4;c++){let s=c==3?A[r*4+3]:0;for(let k=0;k<3;k++)s+=A[r*4+k]*B[k*4+c];C[r*4+c]=s}}return C}
+function rot(p,ax,deg){const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t),C=1-c,[x,y,z]=ax;
+ const R=[c+x*x*C,x*y*C-z*s,x*z*C+y*s, y*x*C+z*s,c+y*y*C,y*z*C-x*s, z*x*C-y*s,z*y*C+x*s,c+z*z*C];
+ return [R[0],R[1],R[2],p[0]-(R[0]*p[0]+R[1]*p[1]+R[2]*p[2]), R[3],R[4],R[5],p[1]-(R[3]*p[0]+R[4]*p[1]+R[5]*p[2]), R[6],R[7],R[8],p[2]-(R[6]*p[0]+R[7]*p[1]+R[8]*p[2])]}
+function inv(T){const R=[T[0],T[4],T[8],T[1],T[5],T[9],T[2],T[6],T[10]],t=[T[3],T[7],T[11]];
+ return [R[0],R[1],R[2],-(R[0]*t[0]+R[1]*t[1]+R[2]*t[2]),R[3],R[4],R[5],-(R[3]*t[0]+R[4]*t[1]+R[5]*t[2]),R[6],R[7],R[8],-(R[6]*t[0]+R[7]*t[1]+R[8]*t[2])]}
+const app=(T,p)=>[T[0]*p[0]+T[1]*p[1]+T[2]*p[2]+T[3],T[4]*p[0]+T[5]*p[1]+T[6]*p[2]+T[7],T[8]*p[0]+T[9]*p[1]+T[10]*p[2]+T[11]];
+function pose(ang){const T={mount:I};for(const j of W.chain)T[j.child]=mul(T[j.parent],rot(j.pivot,j.axis,ang[j.name]||0));
+ for(const [c,p] of W.fixed)T[c]=T[p];return T}
+// every body's transform seen from body p (p stays put)
+function local(T,p){const P=inv(T[p]),o={};for(const n in T)o[n]=mul(P,T[n]);return o}
+function centroid(T,names){let m=[0,0,0],k=0;for(const n of names)for(const l of BODY[n])for(let i=0;i<l.length;i+=3){const q=app(T[n],[l[i],l[i+1],l[i+2]]);m[0]+=q[0];m[1]+=q[1];m[2]+=q[2];k++}return m.map(x=>x/k)}
+function subtree(name){const j=W.chain.find(x=>x.name==name),s=new Set([j.child]);
+ for(const k of W.chain)if(s.has(k.parent))s.add(k.child);for(const [c,p] of W.fixed)if(s.has(p))s.add(c);return s}
+function camera(dir,up){const f=V.norm(dir);let r=V.cross(f,up);if(Math.hypot(...r)<1e-6)r=V.cross(f,[1,0,0]);r=V.norm(r);return {r,u:V.cross(r,f)}}
+// the canvas behind el, sized to its box at device resolution
+function surface(el){const c=el.querySelector('canvas'),d=devicePixelRatio||1,w=el.clientWidth,h=el.clientHeight;
+ if(c.width!=Math.round(w*d)||c.height!=Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return {g,w,h}}
+function strokeBody(g,T,loops,cam,s,cx,cy){const {r,u}=cam;
+ const a=[r[0]*T[0]+r[1]*T[4]+r[2]*T[8],r[0]*T[1]+r[1]*T[5]+r[2]*T[9],r[0]*T[2]+r[1]*T[6]+r[2]*T[10],r[0]*T[3]+r[1]*T[7]+r[2]*T[11]];
+ const b=[u[0]*T[0]+u[1]*T[4]+u[2]*T[8],u[0]*T[1]+u[1]*T[5]+u[2]*T[9],u[0]*T[2]+u[1]*T[6]+u[2]*T[10],u[0]*T[3]+u[1]*T[7]+u[2]*T[11]];
+ g.beginPath();for(const l of loops){for(let i=0;i<l.length;i+=3){const x=l[i],y=l[i+1],z=l[i+2];
+  const X=cx+s*(a[0]*x+a[1]*y+a[2]*z+a[3]),Y=cy-s*(b[0]*x+b[1]*y+b[2]*z+b[3]);i?g.lineTo(X,Y):g.moveTo(X,Y)}g.closePath()}g.stroke()}
+const proj=(cam,p)=>[V.dot(cam.r,p),V.dot(cam.u,p)];
+// radius of everything in `names` around `c` at the start pose: a fit that does not change as the view turns
+function reach(names,c,T){T=T||pose(W.start);let R=1;for(const n of names)for(const l of BODY[n])for(let i=0;i<l.length;i+=3){
+ const p=app(T[n],[l[i],l[i+1],l[i+2]]);R=Math.max(R,Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]))}return R}
+const ACC=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#22b4e9';
+const FIXEDC=getComputedStyle(document.documentElement).getPropertyValue('--wire-fixed').trim()||'#9aa9b3';
+
+// main figure, orbit with the pointer
+const fig={az:-125,el:14,el0:null};
+(()=>{const T=pose(W.start);let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
+ for(const n in BODY)for(const l of BODY[n])for(let i=0;i<l.length;i+=3){const p=app(T[n],[l[i],l[i+1],l[i+2]]);for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]);hi[k]=Math.max(hi[k],p[k])}}
+ // a vertical cylinder round the figure (radius from the yaw axis' line through the middle, at any yaw and with the
+ // lower body swung out), so the fit holds as the view turns
+ fig.c=lo.map((v,k)=>(v+hi[k])/2);let rh=1;
+ for(const a of [W.start,{lift:60,bend:60,roll:45}]){const T=pose(a);for(const n in BODY)for(const l of BODY[n])for(let i=0;i<l.length;i+=3){
+  const p=app(T[n],[l[i],l[i+1],l[i+2]]);rh=Math.max(rh,Math.hypot(p[0]-fig.c[0],p[1]-fig.c[1]))}}
+ fig.rh=rh;fig.hz=(hi[2]-lo[2])/2})();
+function drawFigure(ang){const el=$('#fig');if(!el.offsetParent)return;const {g,w,h}=surface(el);
+ const a=fig.az*Math.PI/180,e=fig.el*Math.PI/180,cam=camera([-Math.cos(e)*Math.cos(a),-Math.cos(e)*Math.sin(a),-Math.sin(e)],[0,0,1]);
+ const s=.94*Math.min(w/(2*fig.rh),h/(2*(fig.hz*Math.cos(e)+fig.rh*Math.abs(Math.sin(e))))),c=proj(cam,fig.c),cx=w/2-s*c[0],cy=h/2+s*c[1],T=pose(ang);
+ g.lineJoin='round';g.lineWidth=.8;
+ for(const n in BODY){g.strokeStyle=n=='mount'?FIXEDC:ACC;g.globalAlpha=n=='mount'?.7:.85;strokeBody(g,T[n],BODY[n],cam,s,cx,cy)}g.globalAlpha=1}
+(()=>{const el=$('#fig');let d=null;
+ el.addEventListener('pointerdown',e=>{d=[e.clientX,e.clientY,fig.az,fig.el];el.setPointerCapture(e.pointerId)});
+ el.addEventListener('pointermove',e=>{if(!d)return;fig.az=d[2]-(e.clientX-d[0])*.5;fig.el=Math.max(-80,Math.min(80,d[3]+(e.clientY-d[1])*.4));dirty=true});
+ el.addEventListener('pointerup',()=>d=null);el.addEventListener('dblclick',()=>{fig.az=-125;fig.el=14;dirty=true})})();
+
+// one small view per joint: looking down its axis (so it turns in the picture), its parent in grey, what it moves in
+// blue, the range as an arc round the pivot and the current angle as a spoke
+const JV={};
+function jointView(name){if(JV[name])return JV[name];const j=W.chain.find(x=>x.name==name),moved=subtree(name);
+ const shown=[j.parent,...W.fixed.filter(f=>f[1]==j.parent).map(f=>f[0]),...moved];
+ const cam=camera(j.axis.map(v=>-v),name=='yaw'?[-1,0,0]:[0,0,1]);
+ return JV[name]={j,moved,shown,cam,R:reach(shown,j.pivot,local(pose(W.start),j.parent))}}
+function drawJoint(name,ang,jd){const el=$('#jv_'+name);if(!el||!el.offsetParent)return;const v=jointView(name),{g,w,h}=surface(el);
+ // drawn in the parent's frame: the parent stays still whatever the joints above it do
+ const pv=v.j.pivot,ax=V.norm(v.j.axis),T=local(pose(ang),v.j.parent);
+ const s=Math.min(w,h)/(2*v.R*1.08),c=proj(v.cam,pv),cx=w/2-s*c[0],cy=h/2+s*c[1];
+ g.lineJoin='round';g.lineWidth=.8;
+ for(const n of v.shown){const m=v.moved.has(n);g.strokeStyle=m?ACC:FIXEDC;g.globalAlpha=m?.9:.55;strokeBody(g,T[n],BODY[n],v.cam,s,cx,cy)}
+ g.globalAlpha=1;
+ // the range arc: angle 0 points from the pivot toward the middle of what the joint moves, at joint 0
+ let e1=V.sub(centroid(local(pose({...ang,[name]:0}),v.j.parent),v.moved),pv);e1=V.sub(e1,ax.map(x=>x*V.dot(e1,ax)));
+ e1=Math.hypot(...e1)>1e-3?V.norm(e1):V.norm(V.cross(ax,Math.abs(ax[2])<.9?[0,0,1]:[1,0,0]));const e2=V.cross(ax,e1);
+ const rA=v.R*.55,pt=p=>{const q=proj(v.cam,p);return [cx+s*q[0],cy-s*q[1]]},
+  at=t=>{const r=t*Math.PI/180;return pt([0,1,2].map(i=>pv[i]+rA*(Math.cos(r)*e1[i]+Math.sin(r)*e2[i])))},ctr=pt(pv);
+ g.lineCap='round';g.strokeStyle=FIXEDC;g.lineWidth=5;g.globalAlpha=.45;g.beginPath();
+ const n=48;for(let i=0;i<=n;i++){const q=at(jd.min+(jd.max-jd.min)*i/n);i?g.lineTo(...q):g.moveTo(...q)}g.stroke();
+ g.globalAlpha=1;g.strokeStyle=ACC;g.lineWidth=2;const q=at(ang[name]);g.beginPath();g.moveTo(...ctr);g.lineTo(...q);g.stroke();
+ g.fillStyle=ACC;g.beginPath();g.arc(...q,4,0,7);g.fill();
+ g.fillStyle='#14212b';g.beginPath();g.arc(...ctr,3,0,7);g.fill();
+ const s0=at(jd.home);g.fillStyle='#fff';g.strokeStyle='#61717d';g.lineWidth=1.5;g.beginPath();g.arc(...s0,3.5,0,7);g.fill();g.stroke()}
+
+// the drawn angles ease toward the board's reported positions between polls
+let disp=null,dirty=true,lastF=0;
+function frame(t){const dt=Math.min(.1,(t-lastF)/1000);lastF=t;
+ if(S){if(!disp){disp={};S.joints.forEach(j=>disp[j.name]=j.pos)}
+  for(const j of S.joints){const d=j.pos-disp[j.name];if(Math.abs(d)>.05){disp[j.name]+=d*Math.min(1,dt*12);dirty=true}else if(d){disp[j.name]=j.pos;dirty=true}}
+  if(dirty){drawFigure(disp);S.joints.forEach(j=>drawJoint(j.name,disp,j));dirty=false}}
+ requestAnimationFrame(frame)}
+addEventListener('resize',()=>dirty=true);
+
+// ------------------------------------------------------------------ UI
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2200)}
+async function post(p,d={}){try{const r=await fetch('/api/'+p,{method:'POST',body:new URLSearchParams(d)});const t=await r.text();
+ if(!r.ok){toast(t);return}if(t[0]=='{'){S=JSON.parse(t);render()}else toast(t)}catch(e){toast('no connection')}}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on');dirty=true});
+// throttle slider posts: at most one in flight per key, the latest value wins
+function send(key,p,d){busy[key]=busy[key]||{};const b=busy[key];b.next=[p,d];if(b.run)return;b.run=true;
+ (async()=>{while(b.next){const [pp,dd]=b.next;b.next=null;await post(pp,dd)}b.run=false})()}
+// Every angle shown or typed is the servo's own, 0..180; the board's API and the wireframe use joint degrees. Bend and
+// yaw run backwards (per < 0), so the joint's min is the servo's max there.
+const toServo=(j,a)=>j.assemblyServo+j.per*(a-j.start),toJoint=(j,s)=>j.start+(s-j.assemblyServo)/j.per;
+const span=(j,a,b)=>[toServo(j,a),toServo(j,b)].sort((x,y)=>x-y);
+// what a box means, in servo degrees: as typed, or the board's exact value where the box shows it rounded
+const exact=(j,k)=>k=='hm'?toServo(j,j.home):span(j,j.min,j.max)[k=='mn'?0:1];
+const box=(j,k)=>{const e=$(`#${k}_${j.name}`);return e._dirty?(e.value===''?NaN:+e.value):exact(j,k)};
+const f1=v=>(Math.round(v*10)/10).toString();
+const lvl=p=>Math.round(p*2.55);   // brightness: percent here, 0..255 on the board
+function build(){
+ $('#sliders').innerHTML=S.joints.map(j=>`<div class="row" id="r_${j.name}"><label>${j.name}</label><input type="range" step="any" id="s_${j.name}"><span class="val" id="v_${j.name}"></span></div>`).join('');
+ S.joints.forEach(j=>{const s=$('#s_'+j.name);s.oninput=()=>{s._t=Date.now();send('m'+j.name,'move',{j:j.name,a:toJoint(j,+s.value).toFixed(3)})}});
+ $('#cal').innerHTML=S.joints.map(j=>`<div class="card"><h2>${j.name} <span class="tag" id="t_${j.name}"></span>${j.name=='lift'?'<label class="use"><input type="checkbox" id="en_lift"> Use this servo</label>':''}</h2>
+ <div class="mut" id="off_${j.name}" hidden>Left out: it gets no signal and ignores every command. She talks and moves with the other joints.</div>
+ <div class="jgrid" id="g_${j.name}"><div class="view jview" id="jv_${j.name}"><canvas></canvas></div><div>
+ <div class="row"><span class="big" id="b_${j.name}"></span></div>
+ <div class="grid">${[['mn','Min (&deg;)','min'],['mx','Max (&deg;)','max'],['hm','Home, at rest (&deg;)','home']].map(([k,l,w])=>`
+  <div><span>${l}</span><span class="io"><input type="number" step="1" id="${k}_${j.name}"><button class="b" aria-label="Go to ${w}" onclick="go('${j.name}','${k}')">Go to</button></span></div>`).join('')}
+ </div>
+ <div class="mut" id="h_${j.name}"></div><div class="warn" id="w_${j.name}"></div>
+ <div class="row"><button class="b p" onclick="saveCfg('${j.name}')">Save</button><button class="b" onclick="clean('${j.name}');post('config/reset',{j:'${j.name}'})">Defaults</button></div>
+ </div></div></div>`).join('');
+ S.joints.forEach(j=>['mn','mx','hm'].forEach(k=>{const e=$(`#${k}_${j.name}`);e.oninput=()=>{e._dirty=true;warn(j.name)}}));
+ const en=$('#en_lift');if(en)en.onchange=()=>{en._t=Date.now();en.blur();post('config',{j:'lift',enabled:en.checked?1:0})};
+ const sp=$('#speed');sp.oninput=()=>{sp._t=Date.now();$('#speedv').textContent=sp.value+' %';send('sp','speed',{v:sp.value})};
+ const ey=$('#eye');ey.oninput=()=>{ey._t=Date.now();$('#eyev').textContent=ey.value+' %';send('ey','eye',{v:lvl(ey.value)})};ey.onchange=()=>post('eye',{v:lvl(ey.value),save:1});
+ const vo=$('#vol');vo.oninput=()=>{vo._t=Date.now();$('#volv').textContent=vo.value+' %';send('vo','talk/config',{volume:vo.value,save:0})};vo.onchange=()=>post('talk/config',{volume:vo.value});
+ requestAnimationFrame(frame);
+}
+function idle(el){return document.activeElement!==el&&!(el._t&&Date.now()-el._t<1500)}
+function warn(n){const j=S.joints.find(x=>x.name==n),[mn,mx,hm]=['mn','mx','hm'].map(k=>box(j,k)),[lo,hi]=span(j,j.designMin,j.designMax),w=[];
+ if(mn<lo-.06||mx>hi+.06)w.push(`Outside the design range ${f1(lo)}..${f1(hi)}: check the joint by hand for collisions before saving.`);
+ if(mn<-.06||mx>180.06)w.push('The servo only reaches 0..180; it will be clamped there.');
+ if(mn>mx)w.push('Min is above max.');else if(hm<mn-.06||hm>mx+.06)w.push('Home is outside min..max; it will be moved to the nearest limit.');$('#w_'+n).textContent=w.join(' ')}
+// to the angle in the box, saved or not; the board clamps to the saved limits, so past them it needs a save first
+function go(n,k){const j=S.joints.find(x=>x.name==n),v=box(j,k),[lo,hi]=span(j,j.min,j.max);
+ if(!(v>=lo-.06&&v<=hi+.06)){toast('Outside the saved limits: save first');return}post('move',{j:n,a:toJoint(j,v).toFixed(3)})}
+function clean(n){['mn','mx','hm'].forEach(k=>$(`#${k}_${n}`)._dirty=false);$('#w_'+n).textContent=''}
+function saveCfg(n){const j=S.joints.find(x=>x.name==n),v=['mn','mx','hm'].map(k=>box(j,k));
+ if(v.some(isNaN)){toast('Fill in every angle');return}if(v[0]>v[1]){toast('Min is above max');return}
+ const [a,b,h]=v.map(x=>toJoint(j,x));clean(n);post('config',{j:n,min:Math.min(a,b).toFixed(3),max:Math.max(a,b).toFixed(3),home:h.toFixed(3)}).then(()=>toast(n+' saved'))}
+function render(){
+ if(!$('#s_'+S.joints[0].name))build();
+ dirty=true;
+ S.joints.forEach(j=>{const n=j.name,s=$('#s_'+n);[s.min,s.max]=span(j,j.min,j.max);if(idle(s))s.value=toServo(j,j.target);
+  $('#v_'+n).textContent=f1(toServo(j,j.pos))+'°'+(j.attached?'':' (off)');
+  $('#b_'+n).textContent=f1(toServo(j,j.pos))+'°';
+  const t=$('#t_'+n);t.textContent=!j.enabled?'not used':j.attached?'holding':'released';$('#r_'+n).hidden=$('#g_'+n).hidden=!j.enabled;$('#off_'+n).hidden=j.enabled;t.className='tag'+(j.attached?' on':'');
+  $('#h_'+n).textContent=`Design range ${span(j,j.designMin,j.designMax).map(f1).join('..')}°, assembly angle ${f1(j.assemblyServo)}°.`+(n=='lift'?' Before you turn this servo off, press Home: she is drawn, and aims her eye, as if the lift stays where it was.':'');
+  ['mn','mx','hm'].forEach(k=>{const e=$(`#${k}_${n}`);if(idle(e)&&!e._dirty)e.value=f1(exact(j,k))});
+  const en=$('#en_'+n);if(en&&idle(en))en.checked=j.enabled;});
+ const sp=$('#speed');if(idle(sp)){sp.value=S.speed;$('#speedv').textContent=S.speed+' %'}
+ const ey=$('#eye');if(idle(ey)){ey.value=Math.round(S.eye/2.55);$('#eyev').textContent=ey.value+' %'}
+ $('#eyedot').style.opacity=.25+S.eye/340;
+ const k=S.talk,vt=$('#vstate');vt.textContent=k.state+(k.speaking?' · speaking':'');vt.className='tag'+(k.state=='asleep'?'':' on');
+ const vo=$('#vol');if(idle(vo)){vo.value=k.volume;$('#volv').textContent=k.volume+' %'}
+ const w=S.wifi;document.querySelectorAll('.addr').forEach(e=>e.textContent=w.connected?w.ip:'192.168.4.1');$('#net').innerHTML=(w.connected?`${esc(w.ssid)}<br>${w.ip} · ${w.host}`:'')+(w.ap?(w.connected?'<br>':'')+`AP ${w.apSsid}`:'');
+ $('#wstat').innerHTML=(w.connected?`Joined <b>${esc(w.ssid)}</b> (${w.rssi} dBm) at <b>${w.ip}</b>, also <b>http://${w.host}/</b>.`:(w.ssid?`Saved network <b>${esc(w.ssid)}</b> is not reachable.`:'No network saved.'))+
+  (w.ap?` Access point <b>${w.apSsid}</b> is open at <b>http://192.168.4.1/</b>.`:'');
+ $('#aprow').innerHTML=w.connected?(w.ap?`<button class="b" onclick="post('wifi/ap',{on:0})">Close the access point</button>`:`<button class="b" onclick="post('wifi/ap',{on:1})">Open the access point</button>`):'';
+}
+async function scan(){$('#scanb').disabled=true;$('#scanmsg').textContent='scanning…';
+ try{const r=await fetch('/api/wifi/scan');const l=await r.json();const seen={};
+  $('#nets').innerHTML=l.sort((a,b)=>b.rssi-a.rssi).filter(n=>!seen[n.ssid]&&(seen[n.ssid]=1)).map(n=>`<li data-s="${encodeURIComponent(n.ssid)}"><span>${esc(n.ssid)}${n.open?'':' 🔒'}</span><span class="mut">${n.rssi} dBm</span></li>`).join('');
+  document.querySelectorAll('#nets li').forEach(li=>li.onclick=()=>{$('#ssid').value=decodeURIComponent(li.dataset.s);$('#pass').focus()});
+  $('#scanmsg').textContent=l.length?'':'nothing found'}catch(e){$('#scanmsg').textContent='scan failed'}$('#scanb').disabled=false}
+function saveWifi(){const s=$('#ssid').value.trim();if(!s){toast('enter a network name');return}
+ post('wifi',{ssid:s,pass:$('#pass').value}).then(()=>{$('#wstat').textContent=`Restarting to join ${s}. Reconnect to that network and open http://glados.local/.`})}
+// poll faster while something is moving, so the wireframe follows the ramp or the talking
+async function poll(){let moving=false;try{const r=await fetch('/api/state');S=await r.json();render();moving=S.joints.some(j=>j.attached&&Math.abs(j.pos-j.target)>.05)||S.talk.state!='asleep'}catch(e){}setTimeout(poll,moving?150:700)}
+poll();
+</script></body></html>

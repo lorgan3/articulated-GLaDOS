@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# firmware: the editor, and the web page embed_web.py generates (.pio is in firmware/.gitignore)
+.vscode/
+firmware/include/web_ui_gz.h
+
+# cli: the Python environment and the downloaded voice (setup.sh makes both)
+cli/.venv/
+cli/tts/

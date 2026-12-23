@@ -1,0 +1,4 @@
+#!/bin/sh
+# GLaDOS speaks on the figure: cli/glados "text" (see glados_say.py; setup: sh cli/setup.sh)
+H=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+exec "$H/.venv/bin/python" "$H/glados_say.py" "$@"
