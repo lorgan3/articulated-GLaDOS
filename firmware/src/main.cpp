@@ -1,7 +1,7 @@
 // GLaDOS controller for an ESP32-C3: four SG90s driven straight from the C3's LEDC, a web UI to pose, calibrate and
 // assemble, and Wi-Fi with a captive-portal access point when no known network is in reach. Every page works in
 // both modes; nothing is locked behind a setup step. She also speaks: speech streamed to the voice port plays on
-// the I2S amp (voice.cpp) and moves her while it plays (talking, below; TALKING.md).
+// the I2S amp (voice.cpp) and moves her while it plays (talking, below).
 #include <Arduino.h>
 #include <ArduinoOTA.h>
 #include <DNSServer.h>
@@ -173,17 +173,17 @@ static void motionTick() {
   }
 }
 
-// ---------------------------------------------------------------- talking (TALKING.md)
+// ---------------------------------------------------------------- talking
 // Four performance channels, all degrees: swing (lift off the view pose, + toward the viewer), roll (head cock),
 // gx / gy (glance off the viewer, sideways and up). Each phrase's gesture is a step target; a damped spring per
 // channel follows it, the syllable and idle layers ride on top, and the gaze hold maps the sum to joint angles that
-// keep the eye on the viewer. Every number here is from the assembly film's simulation, untested on hardware.
+// keep the eye on the viewer. The numbers come from an animation of this model ("the film" below).
 enum { SWING, ROLLC, GX, GY };
 struct Spring { float x, v, w, z; };   // w = 2 pi hz, z = damping
 static Spring spring[4] = {
     {0, 0, 2 * PI * 0.75f, 0.55f},   // swing
     {0, 0, 2 * PI * 1.0f, 0.50f},    // roll
-    {0, 0, 2 * PI * 0.6f, 0.65f},    // gx: 0.6 Hz, not the film's 1.3, keeps the yaw under its 300 deg/s^2 (TALKING.md 5)
+    {0, 0, 2 * PI * 0.6f, 0.65f},    // gx: 0.6 Hz, not the film's 1.3, keeps the yaw under its 300 deg/s^2
     {0, 0, 2 * PI * 1.3f, 0.65f},    // gy
 };
 static float perfTarget[4];
@@ -210,7 +210,7 @@ static void stepSpring(Spring &s, float target, float dt) {
 // by the same 1.04), and a swing becomes a small nod instead of a lean, + bowing toward the viewer.
 static const float NOD = 0.4f;   // bend per degree of swing, a guess: untested on hardware
 
-// performance -> joints: the linear gaze hold (TALKING.md 4), good to 1.8 deg against the film's exact solve
+// performance -> joints: the linear gaze hold, good to 1.8 deg against the film's exact solve
 static void gazeHold(const float p[4], float out[JOINT_COUNT]) {
   out[J_LIFT] = viewPose[J_LIFT] + p[SWING];
   out[J_BEND] = viewPose[J_BEND] - 1.04f * p[SWING] + 0.84f * p[GY];
@@ -225,7 +225,7 @@ static void gazeHold(const float p[4], float out[JOINT_COUNT]) {
 }
 
 // Scale a gesture down as a whole so that, overshoot included, it stays inside the user's limits: the clamp would
-// flatten the move instead (TALKING.md 5).
+// flatten the move instead.
 static void fitGesture(float p[4]) {
   const float zero[4] = {0, 0, 0, 0};
   float full[4], base[JOINT_COUNT], peak[JOINT_COUNT];
@@ -304,7 +304,7 @@ static void talkTick(float dt) {
   }
   float p[4];
   for (int ch = 0; ch < 4; ch++) { stepSpring(spring[ch], perfTarget[ch], dt); p[ch] = spring[ch].x; }
-  // syllables and the idle drift (TALKING.md 3); the drift fades in over 2 s so waking has no step
+  // syllables and the idle drift; the drift fades in over 2 s so waking has no step
   float t = (now - phaseAt) / 1000.0f, fade = min(1.0f, t / 2);
   p[SWING] += 2.5f * c.syl + fade * 2.0f * sinf(2 * PI * 0.13f * t);
   p[ROLLC] += fade * 2.0f * sinf(2 * PI * 0.07f * t + 1);

@@ -1,5 +1,5 @@
-"""The sending side of GLaDOS's voice, as a reference: analyse speech the way firmware/TALKING.md lays out (phrases,
-syllable envelope, gestures) and stream it to the board's voice port.
+"""The sending side of GLaDOS's voice, as a reference: analyse speech (phrases, syllable envelope,
+gestures) and stream it to the board's voice port.
 
 As a library (what the live host builds on):
 
@@ -28,10 +28,10 @@ from scipy.signal import resample_poly
 PORT = 7700
 RATE = 22050          # what the board plays: 16-bit signed mono
 ENV_HZ = 50           # the syllable envelope's rate
-FRAME_S = 0.01        # analysis frames (TALKING.md 1)
+FRAME_S = 0.01        # analysis frames
 GATE = 0.08           # speaking: RMS over this fraction of the 95th percentile
 BREATH_S = 0.30       # shorter gaps are a breath, not a pause: one phrase
-SYL_SIGMA_S = 0.09    # the syllable layer's Gaussian (TALKING.md 3)
+SYL_SIGMA_S = 0.09    # the syllable layer's Gaussian
 MAX_PHRASES, MAX_ENV = 24, 1500   # the board's limits per sentence (30 s of envelope)
 
 
@@ -82,7 +82,7 @@ def read_wav(path):
     return x.reshape(-1, ch).mean(axis=1), rate
 
 
-# ---------------------------------------------------------------- analysis (TALKING.md 1 and 3)
+# ---------------------------------------------------------------- analysis
 def envelope(x, rate):
     """10 ms RMS over the sentence's 95th percentile, 0..1"""
     hop = max(1, int(rate * FRAME_S))
@@ -123,7 +123,7 @@ def syllables(rms):
 # ---------------------------------------------------------------- gestures
 @dataclass
 class Gestures:
-    """The automatic chooser (TALKING.md 1), one per answer: the roll's sign carries across its sentences, the
+    """The automatic chooser, one per answer: the roll's sign carries across its sentences, the
     turn-away happens at most once. A proposal, untried on live speech."""
     rng: random.Random = field(default_factory=random.Random)
     roll_sign: int = 1
@@ -164,7 +164,7 @@ def clauses(text):
 
 def analyse(pcm, rate, gestures=None, text=None, manual=None):
     """One sentence -> its phrases with gestures and its syllable envelope. manual: [[swing, roll, gx, gy], ...]
-    by phrase, for directed lines (the film's); missing entries fall back to the chooser."""
+    by phrase, for directed lines; missing entries fall back to the chooser."""
     x = np.asarray(pcm, np.float32)
     if x.dtype.kind in "iu":
         x = x / 32768
@@ -187,7 +187,7 @@ def analyse(pcm, rate, gestures=None, text=None, manual=None):
     return Sentence(phrases, syllables(rms))
 
 
-# ---------------------------------------------------------------- the wire (TALKING.md, "The voice port")
+# ---------------------------------------------------------------- the wire (firmware/README.md, "The voice port")
 def frame(kind, payload=b""):
     return struct.pack("<cI", kind, len(payload)) + payload
 

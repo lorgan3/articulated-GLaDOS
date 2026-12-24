@@ -1,4 +1,4 @@
-// The voice: speech arrives over TCP (port VOICE_PORT, protocol in TALKING.md), plays through the MAX98357A on I2S,
+// The voice: speech arrives over TCP (port VOICE_PORT, protocol in README.md), plays through the MAX98357A on I2S,
 // and its sample clock is the talking motion's timeline. This module knows nothing of servos: each control tick the
 // motion asks it for cues (voicePoll) and turns them into joint angles (main.cpp).
 #pragma once
@@ -8,7 +8,7 @@ constexpr uint16_t VOICE_PORT = 7700;
 constexpr uint32_t VOICE_RATE = 22050;   // Hz, 16-bit signed mono: the host resamples to this
 
 struct VoiceCues {
-  bool target;                    // a phrase's gesture is due now (TALKING.md section 1): new spring targets
+  bool target;                    // a phrase's gesture is due now: new spring targets
   float swing, roll, gx, gy;      // the targets, degrees
   bool settle;                    // the answer is over: go to the settle target
   float syl;                      // syllable envelope now, 0..1

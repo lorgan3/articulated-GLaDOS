@@ -2,8 +2,7 @@
 
 Drives the four SG90s straight from the C3's PWM pins and serves a web UI to pose the figure, set each servo's
 limits and home position, and put each servo at its assembly angle. Every page works from the first boot; there is no
-setup to finish first. She speaks through a MAX98357A amp and a small speaker, and moves while she speaks
-(`TALKING.md`).
+setup to finish first. She speaks through a MAX98357A amp and a small speaker, and moves while she speaks.
 
 ![Wiring](wiring.svg)
 
@@ -108,8 +107,7 @@ steady command; every joint holds without power), so the UI shows it released un
 ## Voice
 
 Speech arrives on TCP port 7700 (mDNS `_glados-voice._tcp`) as 16-bit mono PCM at 22050 Hz, sentence by sentence,
-each with the gestures the host chose for it. The protocol, what the host must send and why: `TALKING.md`,
-"Architecture".
+each with the gestures the host chose for it. The protocol is under "The voice port" below.
 
 The host side lives in `cli/`, with its own venv (Python 3.12, for onnxruntime).
 Once: `sh cli/setup.sh` makes `cli/.venv` and downloads her voice, the dnhkng/GLaDOS TTS, into
@@ -142,6 +140,33 @@ cli/.venv/bin/python cli/glados_voice.py a.wav b.wav --text "First." --text "Sec
 On the first sentence of an answer she ramps to the view pose (the sound waits for her), then the gestures run on
 the audio's clock. 2 minutes after the last speech she stops her idle drift and holds the pose; any pose command from
 the UI also stops it until the next answer.
+
+### The voice port
+
+TCP port **7700** (mDNS `_glados-voice._tcp`), one sender at a time; a new connection replaces the old one. On
+connecting the board sends one line, `glados voice 1 rate=22050`. Then the host sends frames: 1 byte type, a 4-byte
+little-endian payload length, the payload.
+
+| Type | Payload | Meaning |
+|---|---|---|
+| `S` | the sentence header (below) | a new sentence; its audio follows in `A` frames until the next `S`, `E` or `X` |
+| `A` | 16-bit signed little-endian mono PCM at 22050 Hz, any length | audio of the current sentence |
+| `E` | none | the answer is over: she settles 0.9 s after its last phrase. Closing the connection counts as `E` |
+| `X` | none | interrupt: drop everything queued, stop the sound, settle now |
+| `W` | none | wake: go to the view pose now (send it when the listener starts speaking, so she is ready) |
+| `Z` | none | sleep: stop the idle drift and hold the pose |
+
+The sentence header, little-endian: `u8 version = 1, u8 n (phrases, ≤ 24), u16 m (envelope bytes, ≤ 1500)`, then `n`
+phrases of 8 bytes each: `u16 t0_ms, u16 t1_ms, i8 swing, i8 roll, i8 gx, i8 gy` (times from the sentence's first
+sample, angles in whole degrees), then `m` bytes of the syllable envelope: 50 Hz from the sentence's first sample,
+0..255 (255 = the sentence's loudest syllable). An `S` with an empty payload is a sentence with no gestures (plain sound).
+
+The board answers with lines: `play <k>` when sentence k (counted from 0 on this connection) starts to sound,
+`done <k>` when it has been heard, `idle` when the answer is over and its last sample has been heard. The host should
+open its microphone again only after `idle`, or it hears her.
+
+The board reads `A` frames only as fast as it plays them (it holds about 1.5 s), so send as fast as the socket takes it.
+An answer that goes quiet for 3 s without `E` counts as over. `cli/glados_voice.py` is the reference sender.
 
 ## HTTP API
 

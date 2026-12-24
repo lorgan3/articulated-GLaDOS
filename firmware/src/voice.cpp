@@ -1,4 +1,4 @@
-// Speech in, sound out, and the timeline the talking motion runs on. Protocol and reasons: firmware/TALKING.md.
+// Speech in, sound out, and the timeline the talking motion runs on. Protocol: firmware/README.md, "The voice port".
 //
 // Three parties share this file's state:
 //   the stream task   reads the sender's frames, writes audio into the ring and sentences into the queue;
@@ -18,7 +18,7 @@
 static const uint32_t RING_SAMPLES = 32768;          // 1.49 s at 22050 Hz, 64 kB: the sender stays this far ahead
 static const uint32_t DMA_DESC = 4, DMA_FRAMES = 256;
 static const uint32_t DMA_LAT = DMA_DESC * DMA_FRAMES;   // samples between "handed to I2S" and "heard": 46 ms
-static const float LEAD_S = 0.22f;      // a phrase's gesture starts this long before its first sound (TALKING.md 1)
+static const float LEAD_S = 0.22f;      // a phrase's gesture starts this long before its first sound
 static const float PREROLL_S = 0.30f;   // silence put before an answer that starts from quiet, so the lead fits
 static const float SETTLE_S = 0.9f;     // settle this long after the answer's last phrase
 static const uint32_t UNDERRUN_END_MS = 3000;   // the sender went quiet mid-answer this long: call the answer over
@@ -209,7 +209,7 @@ static void playTone() {
 }
 
 // ---------------------------------------------------------------- the stream task
-// Frames: 1 byte type, 4 bytes little-endian payload length, the payload. See TALKING.md, "The voice port".
+// Frames: 1 byte type, 4 bytes little-endian payload length, the payload. See README.md, "The voice port".
 static void streamTask(void *) {
   static WiFiServer srv(VOICE_PORT);
   static uint8_t say[MAX_SAY];
