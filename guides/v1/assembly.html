@@ -82,7 +82,7 @@ for(const b of D.bodies){
 }
 const S=D.steps, n=S.length, firstStep={};
 S.forEach((s,i)=>s.items.forEach(it=>firstStep[it]=i));
-// --- the stations (user 2026-12-14): each subassembly is built on the bench apart from the others, drawn in a row
+// --- the stations: each subassembly is built on the bench apart from the others, drawn in a row
 // beside the figure, until a join step moves it (with everything joined to it so far) onto the station it joins. A
 // part's place is its place in the finished figure, moved by its station's offset; the root (the dome) has none.
 const ROOT=D.root, merges={}, home={};

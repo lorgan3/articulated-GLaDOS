@@ -390,17 +390,8 @@ static void saveCfg(int j) {
 static void loadCfg(int j) {
   char key[8];
   snprintf(key, sizeof key, "j_%s", JOINT_DEFS[j].name);
-  size_t n = prefs.getBytesLength(key);
   defaultCfg(j);
-  if (n == sizeof(JointCfg)) {
-    prefs.getBytes(key, &cfg[j], sizeof(JointCfg));
-  } else if (n == 16) {   // before 2026-12-23: min, max, then the pulse widths and direction; keep the limits
-    float old[4];
-    if (prefs.getBytes(key, old, sizeof old) != sizeof old) return;
-    cfg[j].min = old[0];
-    cfg[j].max = old[1];
-    cfg[j].home = clampToLimits(j, cfg[j].home);
-  }
+  if (prefs.getBytesLength(key) == sizeof(JointCfg)) prefs.getBytes(key, &cfg[j], sizeof(JointCfg));
 }
 
 static void loadSettings() {
@@ -448,7 +439,7 @@ static void savePose() {
 }
 
 // Joints at rest: an SG90 hunts round a steady command (the yaw shook the figure left and right holding still; the
-// others buzz now and then). Every joint holds without power (the user: she holds her pose with the servos released),
+// others buzz now and then). Every joint holds without power (she keeps her pose with the servos released),
 // so once a joint has stood still a while asleep, its pulses stop; the next move (setTarget, the talking motion) sends
 // them again. Not after the assembly angle, which holds a servo on purpose.
 static const uint32_t REST_MS = 1500;
