@@ -42,7 +42,7 @@ The voice runs on a computer on the same network, which streams the sound to her
 
 ### Printed parts
 
-The link to the printable parts will follow.
+Download the model files from [MakerWorld](https://makerworld.com/en/models/3903518-articulated-glados).
 
 ### Building it
 
